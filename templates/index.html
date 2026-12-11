@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block title %}Home | {{ project.title }}{% endblock %}
+
+{% block content %}
+<section class="section hero hero-single">
+  <div>
+    <span class="hero-badge">Machine Learning &bull; {{ project.project_type }}</span>
+    <h1>{{ project.title }}</h1>
+    <p>
+      A machine learning web dashboard that classifies water samples into dataset
+      potability categories (<strong>Potable</strong> or <strong>Not Potable</strong>) using
+      physicochemical measurements and compares Decision Tree and Random Forest classifiers.
+    </p>
+    <div class="hero-actions">
+      <a href="{{ url_for('predict') }}" class="btn btn-white">Predict Water Quality</a>
+      <a href="{{ url_for('results') }}#performance" class="btn btn-outline-white">View Model Performance</a>
+      <a href="{{ url_for('about') }}" class="btn btn-outline-white">About Project</a>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-header">
+    <h2>Dashboard Overview</h2>
+    <p>Real metrics computed from the held-out test set ({{ metadata.test_rows }} samples out of {{ metadata.total_rows }} total records).</p>
+  </div>
+
+  <div class="grid-4">
+    <div class="stat-card">
+      <div class="stat-label">Dataset Samples</div>
+      <div class="stat-value">{{ metadata.total_rows }}</div>
+      <div class="stat-sub">Train: {{ metadata.train_rows }} | Test: {{ metadata.test_rows }}</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">Decision Tree Accuracy</div>
+      <div class="stat-value">{{ "%.2f"|format(metadata.models.decision_tree.metrics.accuracy * 100) }}%</div>
+      <div class="stat-sub">F1 (Class 1): {{ "%.2f"|format(metadata.models.decision_tree.metrics.f1_score * 100) }}%</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">Random Forest Accuracy</div>
+      <div class="stat-value">{{ "%.2f"|format(metadata.models.random_forest.metrics.accuracy * 100) }}%</div>
+      <div class="stat-sub">Selected Best Model (F1: {{ "%.2f"|format(metadata.models.random_forest.metrics.f1_score * 100) }}%)</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">Input Parameters</div>
+      <div class="stat-value">{{ metadata.feature_columns|length }}</div>
+      <div class="stat-sub">pH, Hardness, TDS, Conductivity, Turbidity &amp; 4 chemical metrics</div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-header">
+    <h2>System Workflow</h2>
+    <p>How user measurements move from the web form through preprocessing and trained ML models.</p>
+  </div>
+
+  <div class="grid-3">
+    <div class="card">
+      <h3>1. Parameter Input &amp; Validation</h3>
+      <p style="color: var(--text-muted); margin-top: 0.5rem;">
+        Users enter water quality readings such as pH, Turbidity, Hardness, Conductivity, and
+        Total Dissolved Solids. Both client-side checks and Flask server validation verify numeric bounds.
+      </p>
+    </div>
+
+    <div class="card">
+      <h3>2. Median Imputation &amp; Inference</h3>
+      <p style="color: var(--text-muted); margin-top: 0.5rem;">
+        Validated features are arranged in exact training order and passed through the saved
+        <code>SimpleImputer</code> and the selected <strong>{{ metadata.best_model_name }}</strong>.
+      </p>
+    </div>
+
+    <div class="card">
+      <h3>3. Interpretable Result &amp; Charts</h3>
+      <p style="color: var(--text-muted); margin-top: 0.5rem;">
+        The dashboard displays the predicted dataset class (<code>Potable</code> or <code>Not Potable</code>),
+        model confidence, parameter observations, and Matplotlib comparison charts.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section id="contact" class="section">
+  <div class="section-header">
+    <h2>Contact / Project Information</h2>
+    <p>Academic details for mini-project evaluation and demonstration.</p>
+  </div>
+
+  <div class="card grid-2">
+    <div>
+      <h3 style="color: var(--primary-deep); margin-bottom: 0.65rem;">Project Overview</h3>
+      <ul class="clean-list">
+        <li><strong>Project Title:</strong> {{ project.title }}</li>
+        <li><strong>Project Type:</strong> {{ project.project_type }}</li>
+        <li><strong>Algorithms:</strong> Decision Tree &amp; Random Forest Classifiers</li>
+        <li><strong>Selected Best Model:</strong> {{ metadata.best_model_name }}</li>
+      </ul>
+    </div>
+    <div>
+      <h3 style="color: var(--primary-deep); margin-bottom: 0.65rem;">Technology Stack</h3>
+      <ul class="clean-list">
+        <li><strong>Backend &amp; ML:</strong> Python, Flask, Scikit-learn, Pandas, NumPy</li>
+        <li><strong>Frontend &amp; Charts:</strong> HTML5, CSS3, JavaScript, Matplotlib</li>
+        <li><strong>Dataset:</strong> {{ metadata.dataset_name }}</li>
+        <li><strong>Quick Links:</strong> <a href="{{ url_for('predict') }}">Run Prediction</a> &bull; <a href="{{ url_for('results') }}">View Charts</a></li>
+      </ul>
+    </div>
+  </div>
+</section>
+{% endblock %}

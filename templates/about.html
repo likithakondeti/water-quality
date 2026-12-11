@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}About Project | {{ project.title }}{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="section-header">
+    <h2>About Project</h2>
+    <p>Architecture, dataset source, preprocessing decisions, and ML methodology for {{ project.title }}.</p>
+  </div>
+
+  <div class="card" style="margin-bottom: 1.25rem;">
+    <h3 style="color: var(--primary-deep); margin-bottom: 0.5rem;">1. Problem Statement &amp; Objective</h3>
+    <p style="color: var(--text-muted);">
+      Evaluating water quality manually across multiple chemical and physical indicators is time-consuming.
+      This mini project builds an end-to-end machine learning web application that predicts whether a
+      water sample belongs to dataset class <strong>Potable (1)</strong> or <strong>Not Potable (0)</strong>
+      based on physicochemical measurements, while comparing two supervised classification algorithms:
+      <strong>Decision Tree Classifier</strong> and <strong>Random Forest Classifier</strong>.
+    </p>
+  </div>
+
+  <div class="grid-2" style="margin-bottom: 1.25rem;">
+    <div class="card">
+      <h3 style="color: var(--primary-deep); margin-bottom: 0.5rem;">2. Dataset Source &amp; Structure</h3>
+      <ul class="clean-list">
+        <li><strong>Dataset:</strong> Publicly available Water Potability dataset (<code>water_potability.csv</code>, originally published by Aditya Kadiwal on Kaggle and mirrored in open ML repositories).</li>
+        <li><strong>Total Records:</strong> {{ metadata.total_rows }} water samples (Class 0 Not Potable: {{ metadata.class_distribution["0"] }}, Class 1 Potable: {{ metadata.class_distribution["1"] }}).</li>
+        <li><strong>Train / Test Split:</strong> Stratified 80% / 20% split ({{ metadata.train_rows }} training rows, {{ metadata.test_rows }} test rows).</li>
+        <li><strong>Target Column:</strong> <code>Potability</code> with actual labels <code>0</code> (Not Potable) and <code>1</code> (Potable).</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3 style="color: var(--primary-deep); margin-bottom: 0.5rem;">3. Preprocessing &amp; Feature Alignment</h3>
+      <ul class="clean-list">
+        <li><strong>Missing Values:</strong> <code>ph</code> ({{ metadata.feature_stats.ph.missing_count }} missing), <code>Sulfate</code> ({{ metadata.feature_stats.Sulfate.missing_count }} missing), and <code>Trihalomethanes</code> ({{ metadata.feature_stats.Trihalomethanes.missing_count }} missing) are handled using median imputation (<code>SimpleImputer(strategy="median")</code>).</li>
+        <li><strong>Leakage Prevention:</strong> The imputer is fit <em>only</em> on the training split and then applied to test and inference inputs.</li>
+        <li><strong>Parameter Selection Note:</strong> The dataset includes <strong>pH</strong>, <strong>Turbidity</strong>, <strong>Hardness</strong>, <strong>Conductivity</strong>, and <strong>Total Dissolved Solids</strong> (<code>Solids</code>), plus Chloramines, Sulfate, Organic Carbon, and Trihalomethanes. <strong>Dissolved Oxygen</strong> is excluded because it is not present in <code>water_potability.csv</code>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h3 style="color: var(--primary-deep); margin-bottom: 0.5rem;">4. Machine Learning Algorithms</h3>
+      <ul class="clean-list">
+        <li><strong>Decision Tree Classifier:</strong> Learns interpretable if-else threshold splits over water parameters (<code>max_depth=10, min_samples_split=10</code>).</li>
+        <li><strong>Random Forest Classifier:</strong> Builds an ensemble of 200 decision trees using bootstrap sampling and feature bagging to reduce overfitting and improve generalization.</li>
+        <li><strong>Model Selection:</strong> Both models are evaluated on the exact same held-out test set. <strong>{{ metadata.best_model_name }}</strong> achieved higher accuracy ({{ "%.2f"|format(metadata.models.random_forest.metrics.accuracy * 100) }}% vs {{ "%.2f"|format(metadata.models.decision_tree.metrics.accuracy * 100) }}%) and F1-score, so it is deployed as the primary predictor.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3 style="color: var(--primary-deep); margin-bottom: 0.5rem;">5. Project Information</h3>
+      <ul class="clean-list">
+        <li><strong>Project Title:</strong> {{ project.title }}</li>
+        <li><strong>Project Type:</strong> {{ project.project_type }}</li>
+        <li><strong>Dataset:</strong> {{ metadata.dataset_name }}</li>
+        <li><strong>Selected Model:</strong> {{ metadata.best_model_name }}</li>
+      </ul>
+      <div style="margin-top: 1rem;">
+        <a href="{{ url_for('predict') }}" class="btn btn-primary">Try Prediction Form</a>
+        <a href="{{ url_for('results') }}" class="btn btn-secondary">View Metrics &amp; Charts</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

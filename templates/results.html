@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block title %}Results &amp; Visualizations | {{ project.title }}{% endblock %}
+
+{% block content %}
+{% if prediction %}
+<section class="section">
+  <div class="section-header">
+    <h2>Prediction Result</h2>
+    <p>Output generated live by the trained {{ prediction.best_model_name }}.</p>
+  </div>
+
+  <div class="result-card {% if prediction.predicted_class == 1 %}result-potable{% else %}result-not-potable{% endif %}">
+    <div class="result-top">
+      <div>
+        <span class="result-pill {% if prediction.predicted_class == 1 %}pill-potable{% else %}pill-not-potable{% endif %}">
+          {{ prediction.predicted_label }}
+        </span>
+        <h3 style="font-size: 1.5rem; margin-top: 0.55rem; color: var(--text-main);">
+          Predicted Category: {{ prediction.predicted_label }}
+        </h3>
+      </div>
+      <div style="text-align: right;">
+        <div style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">Model Confidence</div>
+        <div style="font-size: 1.9rem; font-weight: 800; color: var(--primary-deep);">{{ "%.2f"|format(prediction.confidence) }}%</div>
+      </div>
+    </div>
+
+    <div class="confidence-bar" aria-label="Prediction confidence">
+      <div class="confidence-fill" style="width: {{ prediction.confidence }}%;"></div>
+    </div>
+
+    <p style="margin-top: 0.8rem; color: var(--text-main);">
+      {{ prediction.summary_explanation }}
+    </p>
+
+    <div style="margin-top: 1rem; display: flex; flex-wrap: wrap; gap: 1rem; font-size: 0.9rem; color: var(--text-muted);">
+      <span><strong>Class 1 (Potable) Probability:</strong> {{ "%.2f"|format(prediction.prob_potable) }}%</span>
+      <span><strong>Class 0 (Not Potable) Probability:</strong> {{ "%.2f"|format(prediction.prob_not_potable) }}%</span>
+      <span><strong>Decision Tree Comparison Output:</strong> {{ prediction.dt_predicted_label }}</span>
+    </div>
+  </div>
+
+  <div class="alert alert-warning">
+    <strong>Important Scientific Disclaimer:</strong> Machine learning predictions indicate statistical similarity
+    to records in <code>water_potability.csv</code>. A <em>Potable (Class 1)</em> result does <strong>not</strong>
+    prove water is safe for drinking without certified microbiological and chemical laboratory testing.
+  </div>
+
+  <div class="card" style="margin-bottom: 1.5rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.8rem; margin-bottom: 0.85rem;">
+      <h3 style="color: var(--primary-deep);">Parameter-by-Parameter Explanation</h3>
+      <a href="{{ url_for('predict') }}" class="btn btn-primary">Test Another Sample</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Parameter</th>
+            <th>Entered Value</th>
+            <th>Observation</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in prediction.parameter_notes %}
+          <tr>
+            <td><strong>{{ item.parameter }}</strong></td>
+            <td>{{ item.value }}</td>
+            <td>{{ item.note }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% else %}
+<section class="section">
+  <div class="alert alert-info" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <strong>No live sample submitted yet.</strong> Submit water measurements on the prediction page to view a sample classification result above.
+    </div>
+    <a href="{{ url_for('predict') }}" class="btn btn-primary">Go to Prediction Form</a>
+  </div>
+</section>
+{% endif %}
+
+<section id="performance" class="section">
+  <div class="section-header">
+    <h2>Model Performance Comparison</h2>
+    <p>Actual evaluation metrics computed on the {{ metadata.test_rows }}-sample held-out test set.</p>
+  </div>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th>Accuracy</th>
+            <th>Precision (Class 1)</th>
+            <th>Recall (Class 1)</th>
+            <th>F1-Score (Class 1)</th>
+            <th>Weighted F1</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% set dt = metadata.models.decision_tree %}
+          {% set rf = metadata.models.random_forest %}
+          <tr>
+            <td><strong>{{ dt.name }}</strong><br /><small style="color: var(--text-muted);">{{ dt.params }}</small></td>
+            <td>{{ "%.2f"|format(dt.metrics.accuracy * 100) }}%</td>
+            <td>{{ "%.2f"|format(dt.metrics.precision * 100) }}%</td>
+            <td>{{ "%.2f"|format(dt.metrics.recall * 100) }}%</td>
+            <td>{{ "%.2f"|format(dt.metrics.f1_score * 100) }}%</td>
+            <td>{{ "%.2f"|format(dt.metrics.f1_weighted * 100) }}%</td>
+            <td>Baseline Model</td>
+          </tr>
+          <tr class="highlight-row">
+            <td><strong>{{ rf.name }}</strong><br /><small style="color: var(--text-muted);">{{ rf.params }}</small></td>
+            <td>{{ "%.2f"|format(rf.metrics.accuracy * 100) }}%</td>
+            <td>{{ "%.2f"|format(rf.metrics.precision * 100) }}%</td>
+            <td>{{ "%.2f"|format(rf.metrics.recall * 100) }}%</td>
+            <td>{{ "%.2f"|format(rf.metrics.f1_score * 100) }}%</td>
+            <td>{{ "%.2f"|format(rf.metrics.f1_weighted * 100) }}%</td>
+            <td><span class="badge badge-best">Selected Best Model</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="visualizations" class="section">
+  <div class="section-header">
+    <h2>Data Visualizations</h2>
+    <p>Charts generated from actual dataset statistics and model test predictions using Matplotlib.</p>
+  </div>
+
+  <div class="grid-2">
+    <div class="card chart-card">
+      <h3>1. Water Quality Distribution</h3>
+      <p>Distribution of Class 0 (Not Potable) and Class 1 (Potable) records in <code>water_potability.csv</code>.</p>
+      <img src="{{ url_for('static', filename='images/water_quality_distribution.png') }}" alt="Water quality class distribution chart" />
+    </div>
+
+    <div class="card chart-card">
+      <h3>2. Model Accuracy &amp; Metric Comparison</h3>
+      <p>Side-by-side comparison of Accuracy, Precision, Recall, and F1-Score on the test set.</p>
+      <img src="{{ url_for('static', filename='images/model_accuracy_comparison.png') }}" alt="Model accuracy comparison chart" />
+    </div>
+
+    <div class="card chart-card">
+      <h3>3. Confusion Matrix Comparison</h3>
+      <p>True Negatives, False Positives, False Negatives, and True Positives for both classifiers.</p>
+      <img src="{{ url_for('static', filename='images/confusion_matrix.png') }}" alt="Confusion matrix heatmap for Decision Tree and Random Forest" />
+    </div>
+
+    <div class="card chart-card">
+      <h3>4. Important Features Influencing Predictions</h3>
+      <p>Feature importance scores extracted from the trained Random Forest Classifier.</p>
+      <img src="{{ url_for('static', filename='images/feature_importance.png') }}" alt="Random Forest feature importance chart" />
+    </div>
+  </div>
+</section>
+{% endblock %}

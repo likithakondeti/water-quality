@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block title %}Predict Water Quality | {{ project.title }}{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="section-header">
+    <h2>Water Quality Prediction</h2>
+    <p>Enter physicochemical water measurements to predict the dataset category using the trained {{ metadata.best_model_name }}.</p>
+  </div>
+
+  <div class="alert alert-info">
+    <strong>Dataset Parameter Alignment:</strong> <code>water_potability.csv</code> contains 5 core physical/mineral parameters
+    (pH, Turbidity, Hardness, Conductivity, Total Dissolved Solids) along with 4 chemical parameters
+    (Chloramines, Sulfate, Organic Carbon, Trihalomethanes). <em>Dissolved Oxygen</em> is omitted because it is not recorded in this dataset.
+  </div>
+
+  {% if errors %}
+  <div class="alert alert-danger" role="alert">
+    <strong>Validation Error:</strong> Please correct the highlighted input fields below before running prediction.
+  </div>
+  {% endif %}
+
+  <div id="clientValidationAlert" class="alert alert-danger" role="alert" hidden>
+    <strong>Validation Error:</strong> All fields are required and must fall within the valid numeric range shown under each input.
+  </div>
+
+  <div class="card">
+    <div class="form-toolbar">
+      <div>
+        <strong>Quick Demonstration Profiles</strong>
+        <p style="font-size: 0.86rem; color: var(--text-muted);">
+          Load real sample records from the dataset or enter your own values.
+        </p>
+      </div>
+      <div class="preset-group">
+        {% if metadata.sample_profiles.potable_example %}
+        <button
+          type="button"
+          class="btn btn-secondary"
+          data-preset="potable"
+          data-values='{{ metadata.sample_profiles.potable_example | tojson }}'
+        >
+          Load Sample Class 1 (Potable)
+        </button>
+        {% endif %}
+        {% if metadata.sample_profiles.not_potable_example %}
+        <button
+          type="button"
+          class="btn btn-secondary"
+          data-preset="not-potable"
+          data-values='{{ metadata.sample_profiles.not_potable_example | tojson }}'
+        >
+          Load Sample Class 0 (Not Potable)
+        </button>
+        {% endif %}
+        <button type="button" id="clearFormBtn" class="btn btn-secondary">Clear</button>
+      </div>
+    </div>
+
+    <form id="predictionForm" method="POST" action="{{ url_for('predict') }}" novalidate>
+      <div class="group-title">Core Water Quality Parameters</div>
+      <div class="form-grid">
+        {% for spec in input_specs if spec.group == 'core' %}
+        <div class="form-group {% if errors.get(spec.name) %}has-error{% endif %}">
+          <label for="field_{{ spec.name }}">
+            <span>{{ spec.label }}</span>
+            <span class="unit-tag">{{ spec.unit }}</span>
+          </label>
+          <input
+            type="number"
+            id="field_{{ spec.name }}"
+            name="{{ spec.name }}"
+            min="{{ spec.min }}"
+            max="{{ spec.max }}"
+            step="{{ spec.step }}"
+            placeholder="{{ spec.placeholder }}"
+            value="{{ form_values.get(spec.name, '') }}"
+            required
+          />
+          <span class="field-hint">Allowed: {{ spec.min }} to {{ spec.max }} {{ spec.unit }} | {{ spec.description }}</span>
+          {% if errors.get(spec.name) %}
+          <span class="field-error">{{ errors.get(spec.name) }}</span>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="group-title">Additional Chemical Parameters (Required by Trained Model)</div>
+      <div class="form-grid">
+        {% for spec in input_specs if spec.group == 'additional' %}
+        <div class="form-group {% if errors.get(spec.name) %}has-error{% endif %}">
+          <label for="field_{{ spec.name }}">
+            <span>{{ spec.label }}</span>
+            <span class="unit-tag">{{ spec.unit }}</span>
+          </label>
+          <input
+            type="number"
+            id="field_{{ spec.name }}"
+            name="{{ spec.name }}"
+            min="{{ spec.min }}"
+            max="{{ spec.max }}"
+            step="{{ spec.step }}"
+            placeholder="{{ spec.placeholder }}"
+            value="{{ form_values.get(spec.name, '') }}"
+            required
+          />
+          <span class="field-hint">Allowed: {{ spec.min }} to {{ spec.max }} {{ spec.unit }} | {{ spec.description }}</span>
+          {% if errors.get(spec.name) %}
+          <span class="field-error">{{ errors.get(spec.name) }}</span>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Predict Water Quality</button>
+        <span style="font-size: 0.85rem; color: var(--text-muted);">
+          Disclaimer: Predictions reflect dataset patterns only and do not prove water is safe for drinking.
+        </span>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}{{ project.title }}{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="{{ url_for('index') }}">
+        <div class="brand-icon" aria-hidden="true">WQ</div>
+        <div class="brand-text">
+          <strong>{{ project.title }}</strong>
+          <span>Machine Learning Dashboard</span>
+        </div>
+      </a>
+
+      <button
+        id="navToggle"
+        class="nav-toggle"
+        type="button"
+        aria-expanded="false"
+        aria-controls="navLinks"
+      >
+        Menu
+      </button>
+
+      <ul id="navLinks" class="nav-links">
+        <li><a href="{{ url_for('index') }}" class="{% if active_page == 'home' %}active{% endif %}">Home</a></li>
+        <li><a href="{{ url_for('about') }}" class="{% if active_page == 'about' %}active{% endif %}">About Project</a></li>
+        <li><a href="{{ url_for('predict') }}" class="nav-cta {% if active_page == 'predict' %}active{% endif %}">Water Quality Prediction</a></li>
+        <li><a href="{{ url_for('results') }}#performance" class="{% if active_page == 'results' %}active{% endif %}">Model Performance</a></li>
+        <li><a href="{{ url_for('results') }}#visualizations">Visualizations</a></li>
+        <li><a href="{{ url_for('index') }}#contact">Contact / Project Info</a></li>
+      </ul>
+    </div>
+  </header>
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>
+        <strong>{{ project.title }}</strong> &mdash; {{ project.project_type }}
+      </div>
+      <div>
+        Built with Python, Flask &amp; Scikit-learn
+      </div>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
